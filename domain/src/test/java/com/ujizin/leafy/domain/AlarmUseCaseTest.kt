@@ -4,6 +4,7 @@ import com.ujizin.leafy.core.test.TestDispatcherRule
 import com.ujizin.leafy.domain.model.Alarm
 import com.ujizin.leafy.domain.repository.AlarmRepository
 import com.ujizin.leafy.domain.result.Result
+import com.ujizin.leafy.domain.scheduler.PlantAlarmScheduler
 import com.ujizin.leafy.domain.usecase.alarm.add.AddAlarmUseCase
 import com.ujizin.leafy.domain.usecase.alarm.add.AddAlarmUseCaseImpl
 import com.ujizin.leafy.domain.usecase.alarm.delete.DeleteAlarmUseCase
@@ -34,6 +35,19 @@ class AlarmUseCaseTest {
     @MockK
     private lateinit var alarmRepository: AlarmRepository
 
+    private val scheduler = object : PlantAlarmScheduler {
+        val scheduled = mutableListOf<Alarm>()
+        val cancelled = mutableListOf<Alarm>()
+
+        override fun schedule(alarm: Alarm) {
+            scheduled += alarm
+        }
+
+        override fun cancel(alarm: Alarm) {
+            cancelled += alarm
+        }
+    }
+
     private lateinit var loadAlarmUseCase: LoadAlarmUseCase
     private lateinit var loadAlarmsUseCase: LoadAlarmsUseCase
     private lateinit var updateAlarmsUseCase: UpdateAlarmUseCase
@@ -46,8 +60,8 @@ class AlarmUseCaseTest {
 
         loadAlarmUseCase = LoadAlarmUseCaseImpl(alarmRepository)
         loadAlarmsUseCase = LoadAlarmsUseCaseImpl(alarmRepository)
-        updateAlarmsUseCase = UpdateAlarmUseCaseImpl(alarmRepository)
-        deleteAlarmUseCase = DeleteAlarmUseCaseImpl(alarmRepository)
+        updateAlarmsUseCase = UpdateAlarmUseCaseImpl(alarmRepository, scheduler)
+        deleteAlarmUseCase = DeleteAlarmUseCaseImpl(alarmRepository, scheduler)
         addAlarmUseCase = AddAlarmUseCaseImpl(alarmRepository)
     }
 
@@ -116,16 +130,47 @@ class AlarmUseCaseTest {
     }
 
     @Test
+    fun `given updateAlarmUseCase, given enabled alarm, then should schedule it`() = runTest {
+        // Given
+        val alarm = alarmList.first().copy(enabled = true)
+        every { alarmRepository.updateAlarm(alarm) } returns flowOf(Unit)
+
+        // When
+        updateAlarmsUseCase(alarm).last()
+
+        // Then
+        Assert.assertEquals(listOf(alarm), scheduler.scheduled)
+        Assert.assertEquals(emptyList<Alarm>(), scheduler.cancelled)
+    }
+
+    @Test
+    fun `given updateAlarmUseCase, given disabled alarm, then should cancel it`() = runTest {
+        // Given
+        val alarm = alarmList.first().copy(enabled = false)
+        every { alarmRepository.updateAlarm(alarm) } returns flowOf(Unit)
+
+        // When
+        updateAlarmsUseCase(alarm).last()
+
+        // Then
+        Assert.assertEquals(listOf(alarm), scheduler.cancelled)
+        Assert.assertEquals(emptyList<Alarm>(), scheduler.scheduled)
+    }
+
+    @Test
     fun `given deleteAlarmUseCase, given id, then should remove value`() = runTest {
         // Given
         val expectedValue = alarmList.first()
+        val plantAlarms = alarmList.take(2)
+        every { alarmRepository.getAlarms(expectedValue.plantId) } returns flowOf(plantAlarms)
         every { alarmRepository.deleteAlarmByPlantId(expectedValue.plantId) } returns flowOf(Unit)
 
         // When
-        deleteAlarmUseCase(expectedValue.plantId)
+        deleteAlarmUseCase(expectedValue.plantId).last()
 
         // Then
         verify { alarmRepository.deleteAlarmByPlantId(expectedValue.plantId) }
+        Assert.assertEquals(plantAlarms, scheduler.cancelled)
     }
 
     companion object {

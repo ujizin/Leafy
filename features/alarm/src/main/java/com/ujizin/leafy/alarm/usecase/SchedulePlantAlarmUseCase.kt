@@ -3,7 +3,6 @@ package com.ujizin.leafy.alarm.usecase
 import com.ujizin.leafy.alarm.scheduler.AlarmScheduler
 import com.ujizin.leafy.core.ui.extensions.currentDay
 import com.ujizin.leafy.domain.model.Alarm
-import com.ujizin.leafy.domain.model.WeekDay
 import com.ujizin.leafy.domain.result.mapResult
 import com.ujizin.leafy.domain.usecase.alarm.load.LoadAlarmUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -19,9 +18,9 @@ class SchedulePlantAlarmUseCase(
 ) {
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    operator fun invoke(alarmId: Long, actualDay: WeekDay = currentDay) = loadAlarmUseCase(alarmId)
+    operator fun invoke(alarmId: Long) = loadAlarmUseCase(alarmId)
         .mapResult()
-        .onEach { alarmScheduler.scheduleAlarm(it, actualDay) }
+        .onEach { alarm -> if (alarm.enabled) alarmScheduler.scheduleAlarm(alarm) }
         .filter { alarm -> alarm.enabled && alarm.checkDayOfTheWeek() }
 
     private fun Alarm.checkDayOfTheWeek(): Boolean {

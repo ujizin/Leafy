@@ -4,10 +4,7 @@ import android.app.AlarmManager
 import android.os.Bundle
 import androidx.core.os.bundleOf
 import com.ujizin.leafy.alarm.AlarmService
-import com.ujizin.leafy.core.ui.extensions.currentDay
-import com.ujizin.leafy.core.ui.extensions.getNearestDay
 import com.ujizin.leafy.domain.model.Alarm
-import com.ujizin.leafy.domain.model.WeekDay
 
 /**
  * Create alarm scheduler for Android Alarm Manager system.
@@ -18,18 +15,14 @@ interface AlarmScheduler {
      * Schedule alarm on Android System.
      *
      * @param type alarm manager's type, default is rtc wakeup
-     * @param dayOfWeek the alarm's day of the week
-     * @param hours the alarm's hours
-     * @param minutes the alarm's minutes
+     * @param triggerAtMillis the time the alarm rings, in milliseconds
      * @param ringtoneUri the alarm's ringtone uri
      * @param requestCode alarm's request code
      * @param bundle bundle for pending intent
      * */
     fun scheduleAlarm(
         type: Int = AlarmManager.RTC_WAKEUP,
-        dayOfWeek: Int,
-        hours: Int,
-        minutes: Int,
+        triggerAtMillis: Long,
         ringtoneUri: String,
         requestCode: Int = 0,
         bundle: Bundle = Bundle.EMPTY,
@@ -43,16 +36,21 @@ interface AlarmScheduler {
     fun cancelAlarm(requestCode: Int = 0)
 
     /**
-     * Schedule alarm on Android System.
+     * Schedule the next occurrence of the alarm on Android System.
+     *
+     * If the alarm has no week days, nothing is scheduled.
      *
      * @param alarm alarm to be scheduled.
      * */
-    fun scheduleAlarm(alarm: Alarm, day: WeekDay = currentDay) = scheduleAlarm(
-        dayOfWeek = alarm.weekDays.getNearestDay(alarm.hours, alarm.minutes, day).ordinal + 1,
-        hours = alarm.hours,
-        minutes = alarm.minutes,
-        ringtoneUri = alarm.ringtoneUriContent,
-        requestCode = alarm.id.toInt(),
-        bundle = bundleOf(AlarmService.ALARM_ID_EXTRA to alarm.id),
-    )
+    fun scheduleAlarm(alarm: Alarm) {
+        val triggerAtMillis = alarm.weekDays
+            .nextTriggerAtMillis(alarm.hours, alarm.minutes)
+            ?: return
+        scheduleAlarm(
+            triggerAtMillis = triggerAtMillis,
+            ringtoneUri = alarm.ringtoneUriContent,
+            requestCode = alarm.id.toInt(),
+            bundle = bundleOf(AlarmService.ALARM_ID_EXTRA to alarm.id),
+        )
+    }
 }

@@ -1,6 +1,7 @@
 package com.ujizin.leafy.domain.usecase.alarm
 
 import com.ujizin.leafy.domain.repository.AlarmRepository
+import com.ujizin.leafy.domain.scheduler.PlantAlarmScheduler
 import com.ujizin.leafy.domain.usecase.alarm.add.AddAlarmUseCase
 import com.ujizin.leafy.domain.usecase.alarm.add.AddAlarmUseCaseImpl
 import com.ujizin.leafy.domain.usecase.alarm.delete.DeleteAlarmUseCase
@@ -43,11 +44,13 @@ object AlarmModule {
     @Singleton
     fun provideUpdateAlarm(
         repository: AlarmRepository,
-    ): UpdateAlarmUseCase = UpdateAlarmUseCaseImpl(repository)
+        scheduler: PlantAlarmScheduler,
+    ): UpdateAlarmUseCase = UpdateAlarmUseCaseImpl(repository, scheduler)
 
     @Provides
     @Singleton
     fun provideDeleteAlarm(
         repository: AlarmRepository,
-    ): DeleteAlarmUseCase = DeleteAlarmUseCaseImpl(repository)
+        scheduler: PlantAlarmScheduler,
+    ): DeleteAlarmUseCase = DeleteAlarmUseCaseImpl(repository, scheduler)
 }

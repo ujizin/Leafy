@@ -5,11 +5,8 @@ import com.ujizin.leafy.alarm.fakes.FakeLoadAlarmUseCase
 import com.ujizin.leafy.alarm.usecase.SchedulePlantAlarmUseCase
 import com.ujizin.leafy.core.test.TestDispatcherRule
 import com.ujizin.leafy.core.ui.extensions.currentDay
-import com.ujizin.leafy.core.ui.extensions.isDayAlreadyPassed
-import com.ujizin.leafy.domain.model.WeekDay
 import io.mockk.every
 import io.mockk.mockkConstructor
-import io.mockk.mockkStatic
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertNotNull
 import kotlinx.coroutines.flow.flowOn
@@ -42,12 +39,10 @@ class SchedulePlantAlarmUseCaseTest {
     fun `test alarm is scheduled will ring in exact time whether enabled`() {
         var isFlowCollected = false
         mockkConstructor(Calendar::class)
-        mockkStatic(WeekDay::isDayAlreadyPassed)
 
         every { anyConstructed<Calendar>().set(any(), any()) } returns Unit
         every { anyConstructed<Calendar>().timeInMillis = any() } returns Unit
 
-        every { any<WeekDay>().isDayAlreadyPassed(any(), any()) } returns false
         loadAlarm.alarms.forEach { alarm ->
             (1..7).forEach { dayOfTheWeek ->
                 every { anyConstructed<Calendar>().get(DAY_OF_WEEK) } returns dayOfTheWeek
@@ -61,7 +56,7 @@ class SchedulePlantAlarmUseCaseTest {
                         .collect {
                             isFlowCollected = true
 
-                            val alarmScheduled = alarmScheduler.alarms.find { scheduled ->
+                            val alarmScheduled = alarmScheduler.scheduledAlarms.find { scheduled ->
                                 scheduled.hours == alarm.hours && scheduled.minutes == alarm.minutes
                             }
 

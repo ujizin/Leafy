@@ -1,12 +1,9 @@
 package com.ujizin.leafy.alarm.ui
 
-import androidx.core.os.bundleOf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.ujizin.leafy.alarm.AlarmService
 import com.ujizin.leafy.alarm.scheduler.AlarmScheduler
 import com.ujizin.leafy.core.ui.extensions.copyAndDelete
-import com.ujizin.leafy.core.ui.extensions.getNearestDay
 import com.ujizin.leafy.domain.model.Alarm
 import com.ujizin.leafy.domain.model.Ringtone
 import com.ujizin.leafy.domain.model.WeekDay
@@ -68,24 +65,16 @@ class AlarmViewModel @Inject constructor(
             }
             .flatMapConcat { plant ->
                 addPlant(plant.copy(id = 0)).flatMapConcat { id ->
-                    addAlarm(
-                        Alarm(
-                            plantId = id,
-                            ringtoneUriContent = ringtoneContent,
-                            minutes = minutes,
-                            hours = hours,
-                            weekDays = weekDays.sorted(),
-                            enabled = true,
-                        ),
-                    ).onEach { alarmId ->
-                        alarmScheduler.scheduleAlarm(
-                            dayOfWeek = weekDays.getNearestDay(hours, minutes).ordinal + 1,
-                            hours = hours,
-                            minutes = minutes,
-                            ringtoneUri = ringtoneContent,
-                            requestCode = alarmId.toInt(),
-                            bundle = bundleOf(AlarmService.ALARM_ID_EXTRA to alarmId),
-                        )
+                    val alarm = Alarm(
+                        plantId = id,
+                        ringtoneUriContent = ringtoneContent,
+                        minutes = minutes,
+                        hours = hours,
+                        weekDays = weekDays.sorted(),
+                        enabled = true,
+                    )
+                    addAlarm(alarm).onEach { alarmId ->
+                        alarmScheduler.scheduleAlarm(alarm.copy(id = alarmId))
                     }
                 }
             }

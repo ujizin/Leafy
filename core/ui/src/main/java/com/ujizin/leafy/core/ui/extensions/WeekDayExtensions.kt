@@ -61,33 +61,7 @@ fun List<WeekDay>.reorderByCurrentDay(day: WeekDay = currentDay): List<WeekDay> 
     return sortedList.drop(index) + sortedList.take(index)
 }
 
-fun List<WeekDay>.getNearestDay(
-    hours: Int,
-    minutes: Int,
-    day: WeekDay = currentDay,
-): WeekDay {
-    check(isNotEmpty()) { "List must no be null" }
-    if (size == 1) return first()
-    return reorderByCurrentDay(day).first {
-        day != it || !day.isDayAlreadyPassed(hours, minutes)
-    }
-}
-
 operator fun WeekDay.plus(other: Int): WeekDay {
     val index = (ordinal + other) % WeekDay.entries.size
     return WeekDay.entries[index]
-}
-
-fun WeekDay.isDayAlreadyPassed(hours: Int, minutes: Int): Boolean {
-    if (currentDay > this) return true
-    if (currentDay < this) return false
-
-    return with(Calendar.getInstance()) {
-        val currentTimeInMillis = timeInMillis
-        set(Calendar.HOUR_OF_DAY, hours)
-        set(Calendar.MINUTE, minutes)
-        set(Calendar.SECOND, 0)
-
-        currentTimeInMillis > timeInMillis
-    }
 }

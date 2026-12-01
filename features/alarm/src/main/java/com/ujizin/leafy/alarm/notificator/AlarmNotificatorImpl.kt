@@ -1,12 +1,16 @@
 package com.ujizin.leafy.alarm.notificator
 
+import android.Manifest
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.ContextCompat
 import com.ujizin.leafy.core.components.R
 
 internal class AlarmNotificatorImpl(private val context: Context) : AlarmNotificator {
@@ -21,13 +25,15 @@ internal class AlarmNotificatorImpl(private val context: Context) : AlarmNotific
         fullScreenIntent: PendingIntent?,
         contentIntent: PendingIntent?,
         notificationActions: List<NotificationCompat.Action>,
-    ) = NotificationCompat.Builder(context, CHANNEL_ID)
+        isOngoing: Boolean,
+    ): Notification = NotificationCompat.Builder(context, CHANNEL_ID)
         .setSmallIcon(R.drawable.ic_notification_monochrome)
         .setContentTitle(title)
         .setContentText(description)
         .setVibrate(vibrateValues)
-        .setOngoing(true)
-        .setAutoCancel(false)
+        .setOngoing(isOngoing)
+        .setAutoCancel(!isOngoing)
+        .setSilent(!isOngoing)
         .setPriority(NotificationCompat.PRIORITY_MAX)
         .setCategory(NotificationCompat.CATEGORY_ALARM)
         .setFullScreenIntent(fullScreenIntent, true)
@@ -35,8 +41,22 @@ internal class AlarmNotificatorImpl(private val context: Context) : AlarmNotific
         .apply { notificationActions.forEach(::addAction) }
         .build()
 
+    override fun showNotification(tag: String, notificationId: Int, notification: Notification) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        notificationManagerCompat.notify(tag, notificationId, notification)
+    }
+
     override fun cancelNotification(notificationId: Int) {
         notificationManagerCompat.cancel(notificationId)
+    }
+
+    override fun cancelNotification(tag: String, notificationId: Int) {
+        notificationManagerCompat.cancel(tag, notificationId)
     }
 
     override fun createChannel() {
